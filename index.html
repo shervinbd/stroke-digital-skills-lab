@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stroke Digital Skills Lab</title>
+<meta name="claude:search" content="A practice follow-up app for stroke survivors that measures digital health skills. A participant answers a few questions, then works through 13 short guided tasks such as recording a blood pressure reading, logging a medicine dose and writing a message, with hints and the option to move on. Large type, one column, big buttons, made-up health data. A self-administered, performance-based digital health literacy assessment prototype.">
+<meta name="theme-color" content="#11303f">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c5a73'/%3E%3Cpath d='M6 17h5l3-8 4 15 3-7h5' stroke='white' fill='none' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Stroke Digital Skills Lab v0.4
+   One light theme on purpose: every participant sees the same screen.
+   Layout idea: a single reading column, one job per card, large type and large touch targets. */
+:root{
+  color-scheme:light;
+  --bg:#eef2f5; --surface:#ffffff; --ink:#15232e; --muted:#485a67; --line:#c5d0d8;
+  --primary:#0c5a73; --primary-soft:#e2eff4; --task:#11303f; --mark:#ffd874;
+  --danger:#a3172b; --danger-soft:#fdeef0; --good:#1c6b45; --good-soft:#e2f3ea; --focus:#d99400;
+  --font:'Atkinson Hyperlegible',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+  font-family:var(--font); font-size:19px; line-height:1.55; color:var(--ink); background:var(--bg);
+}
+:root.large{font-size:23px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink)}
+[hidden]{display:none!important}
+
+/* page frame */
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:10px max(16px,calc((100vw - 760px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-weight:700;font-size:1rem}
+.textsize{min-height:44px;padding:6px 14px;font-size:.9rem;background:var(--surface);color:var(--primary);border:2px solid var(--primary);border-radius:999px}
+.textsize[aria-pressed="true"]{background:var(--primary);color:#fff}
+main{max-width:760px;margin:18px auto;padding:0 16px;display:flex;flex-direction:column;gap:18px}
+footer{max-width:760px;margin:22px auto 32px;padding:0 16px;color:var(--muted);font-size:.85rem}
+
+/* type */
+h1{font-size:1.7rem;line-height:1.2;margin:0 0 12px;text-wrap:balance}
+h2{font-size:1.3rem;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:1.08rem;margin:0 0 8px}
+p{margin:8px 0 14px;max-width:65ch}
+a{color:var(--primary);overflow-wrap:anywhere}
+.eyebrow{font-size:.85rem;font-weight:700;color:var(--primary);margin-bottom:8px}
+.lead{font-size:1.15rem}
+.hint{font-size:.88rem;color:var(--muted)}
+.error{color:var(--danger);font-weight:700}
+.muted{color:var(--muted)}
+ul.plain{margin:0 0 20px;padding-left:1.2em;display:flex;flex-direction:column;gap:8px;font-size:1.1rem}
+
+/* cards */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px}
+.panel.intro{border-top:6px solid var(--primary)}
+.panel.welcome{text-align:left;padding:28px 22px}
+.workspace h2{margin-top:30px}
+.workspace>.screenhead{flex-direction:column;align-items:flex-start;gap:10px}
+.workspace>.screenhead h1{flex:none}
+.workspace #surface>h2:first-child,.workspace #surface>form:first-child h2{margin-top:6px}
+.notice{background:var(--primary-soft);border-left:6px solid var(--primary);padding:14px 16px;border-radius:0 12px 12px 0;margin:14px 0;font-weight:700}
+.notice p,.notice label{font-weight:400}
+.warning{background:#fff3dc;border-left:6px solid #8a5a00;padding:14px 16px;border-radius:0 12px 12px 0;margin:14px 0}
+.pill{display:inline-block;background:var(--primary-soft);color:var(--primary);border-radius:999px;padding:3px 12px;font-size:.82rem;font-weight:700}
+.quote{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre-wrap}
+
+/* forms */
+label{display:block;font-weight:700;margin:16px 0 6px}
+input,select,textarea{font:inherit;width:100%;min-height:56px;padding:12px 14px;border:2px solid #6f8494;border-radius:12px;background:var(--surface);color:var(--ink)}
+textarea{min-height:120px;resize:vertical}
+input[type=checkbox]{width:30px;height:30px;min-height:30px;flex:none;accent-color:var(--primary)}
+.check{display:flex;align-items:center;gap:14px;font-weight:400;padding:10px 0;margin:4px 0;min-height:52px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px;margin:16px 0}
+legend{font-weight:700}
+details.more{margin:10px 0;border-top:1px solid var(--line);padding-top:6px}
+summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center}
+details>summary{list-style:revert;display:list-item;padding:12px 0}
+
+/* buttons */
+button{font:inherit;font-weight:700;min-height:56px;padding:12px 20px;border:2px solid var(--primary);border-radius:14px;background:var(--primary);color:#fff;cursor:pointer;touch-action:manipulation;overflow-wrap:anywhere}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.secondary{background:var(--surface);color:var(--primary)}
+button.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+button.link{background:transparent;border-color:transparent;color:var(--primary);text-decoration:underline;padding-left:0;padding-right:0;min-height:48px}
+button.big{width:100%;min-height:72px;font-size:1.3rem}
+button.small{min-height:44px;padding:6px 12px;font-size:.88rem;border-radius:10px}
+button.quiet{background:transparent;border-color:var(--line);color:var(--muted);font-weight:400;font-size:.85rem;min-height:44px;padding:6px 14px}
+button.back{display:inline-flex;align-items:center;gap:8px;background:var(--surface);color:var(--primary);min-height:48px;padding:8px 16px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.actions>button{flex:1 1 200px}
+.actions.wrap>button{flex:0 1 auto}
+.panel form>button:not(.link){margin-top:18px;width:100%}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:4px solid var(--focus);outline-offset:3px}
+.icon{width:1.5em;height:1.5em;flex:none}
+
+/* task card: what the participant is asked to do */
+.taskcard{position:sticky;top:0;z-index:5;background:var(--task);color:#fff;border-radius:0 0 18px 18px;padding:14px 18px 16px;margin:-18px -4px 0;box-shadow:0 6px 18px rgba(17,48,63,.22)}
+.taskmeta{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:.85rem;font-weight:700;color:#c9dde6}
+.dots{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.dots i{width:10px;height:10px;border-radius:50%;border:2px solid #7fa2b2}
+.dots i.past{background:#7fa2b2}
+.dots i.now{background:var(--mark);border-color:var(--mark)}
+.taskcard h2{font-size:1.18rem;line-height:1.35;font-weight:400;margin:8px 0 12px;text-wrap:pretty}
+.taskcard h2 b{color:var(--mark);font-weight:700}
+.taskactions{display:flex;gap:8px}
+.taskactions .chip{flex:1 1 0;justify-content:center;padding:6px 8px}
+button.chip{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:6px 14px;font-size:.92rem;background:transparent;border:2px solid #7fa2b2;color:#fff;border-radius:999px}
+.tasknote{margin:12px 0 0;font-size:.95rem;color:#fff}
+.researcherrow{text-align:center;margin:0}
+
+/* practice app */
+.screenhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.screenhead h1,.screenhead h2{margin:0;flex:1}
+.emergency{display:flex;gap:14px;border:2px solid var(--danger);border-radius:14px;padding:16px;margin-bottom:18px;background:var(--danger-soft)}
+.emergency>.icon{color:var(--danger);width:2em;height:2em}
+.emergency strong{font-size:1.15rem}
+.emergency p{margin:6px 0 12px}
+.emergency button{border-color:var(--danger);color:var(--danger)}
+.tiles{display:flex;flex-direction:column;gap:10px}
+button.tile{display:flex;align-items:center;gap:14px;text-align:left;background:var(--surface);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:12px 14px;min-height:76px;width:100%}
+button.tile:hover{border-color:var(--primary);filter:none}
+.tileicon{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:var(--primary-soft);color:var(--primary);flex:none}
+.tiletext{flex:1;display:flex;flex-direction:column}
+.tiletext b{font-size:1.1rem}
+.tiletext small{font-weight:400;color:var(--muted);font-size:.9rem}
+.tile>.icon:last-child{color:var(--muted)}
+.explorebar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.medcard,.lesson{border:1px solid var(--line);padding:6px 16px;border-radius:14px;margin:14px 0;background:var(--surface)}
+.medcard{padding:16px}
+.lesson a{display:inline-block;padding:8px 0}
+.dose{border-top:1px solid var(--line);padding:14px 0}
+.dose p{margin:0}
+.dose .actions{margin-top:10px}
+.status{display:inline-block;border-radius:999px;padding:2px 12px;font-size:.88rem;background:#edf0f2;color:var(--muted)}
+.status.taken{background:var(--good-soft);color:var(--good);font-weight:700}
+.status.skipped{background:var(--danger-soft);color:var(--danger);font-weight:700}
+.stat{padding:16px;background:var(--primary-soft);border-radius:14px;margin-bottom:12px}
+.stat h2{margin:0}
+.metric{font-size:2.1rem;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
+.metric small{font-size:1rem;font-weight:400}
+progress{width:100%;height:16px;accent-color:var(--primary)}
+figure{margin:16px 0;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+figcaption{font-weight:700;margin-bottom:6px}
+figure svg{width:100%;max-width:560px;height:auto;display:block}
+figure text{fill:var(--ink);font-family:var(--font)}
+.key{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 0;font-size:.92rem}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key i{width:22px;height:6px;border-radius:3px}
+
+/* tables */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;border-bottom:1px solid var(--line);padding:10px 8px;vertical-align:top}
+thead th{background:#e8eef2}
+.pillbox td{min-width:110px;text-align:center;border:3px solid var(--surface);border-radius:8px}
+.pillbox td.taken{background:var(--good-soft);color:var(--good)}
+.pillbox td.skipped{background:var(--danger-soft);color:var(--danger)}
+.pillbox td.scheduled{background:#edf0f2;color:var(--muted)}
+.rowactions{display:flex;gap:6px;flex-wrap:wrap}
+
+/* after-task rating */
+.ease{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.ease button{padding:0;min-height:60px;font-size:1.2rem}
+.easeends{display:flex;justify-content:space-between;font-size:.92rem;color:var(--muted);margin:6px 0 16px}
+
+/* results */
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+.kpi{background:var(--primary-soft);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.kpi span{font-size:.88rem;color:var(--muted)}
+.kpi b{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.facts{background:#e8eef2;border-radius:12px;padding:12px 14px;font-size:.95rem}
+
+/* dialogs and the researcher panel */
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(21,35,46,.55);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto}
+.dialog{background:var(--surface);border-radius:18px;padding:22px;width:100%;max-width:560px;margin:auto 0;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.dialog.researcher{max-width:680px}
+.dialog textarea[readonly]{min-height:200px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem}
+
+@media (max-width:640px){
+  :root{font-size:18px} :root.large{font-size:22px}
+  .grid{grid-template-columns:1fr}
+  .panel{padding:18px 16px}
+  .kpis{grid-template-columns:1fr}
+  .actions>button{flex-basis:100%}
+  .taskcard{margin:-18px -12px 0;border-radius:0 0 16px 16px}
+  main{padding:0 12px}
+}
+
+/* v0.5: questions, task list, hints, thank-you screen */
+.taskmeta.dark{color:var(--muted)}
+.bar{height:10px;background:#dfe7ec;border-radius:999px;overflow:hidden;margin:8px 0 18px}
+.bar>div{height:100%;background:var(--primary);border-radius:999px}
+h1.question{font-size:1.45rem;line-height:1.3;margin-bottom:18px}
+.options{display:flex;flex-direction:column;gap:10px}
+button.option{background:var(--surface);color:var(--ink);border:2px solid #6f8494;text-align:left;min-height:64px;font-size:1.08rem;width:100%}
+button.option:hover{border-color:var(--primary);background:var(--primary-soft);filter:none}
+button.option.chosen{border-color:var(--primary);background:var(--primary-soft)}
+.actions.split{justify-content:space-between;flex-wrap:nowrap}
+.actions.split>button{flex:0 1 auto}
+.tasklist{list-style:none;margin:16px 0 22px;padding:0;display:flex;flex-direction:column;gap:8px}
+.tasklist li{display:flex;align-items:center;gap:12px;padding:10px 12px;border:2px solid var(--line);border-radius:14px;min-height:60px}
+.tasklist .marker{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#e8eef2;color:var(--muted);font-weight:700;flex:none}
+.tasklist .tname{flex:1;font-weight:700}
+.tasklist .tstate{font-size:.88rem;color:var(--muted)}
+.tasklist li.done .marker{background:var(--good-soft);color:var(--good)}
+.tasklist li.done .tstate{color:var(--good);font-weight:700}
+.tasklist li.moved .tname,.tasklist li.later .tname{font-weight:400;color:var(--muted)}
+.tasklist li.next{border-color:var(--primary);background:var(--primary-soft)}
+.tasklist li.next .marker{background:var(--primary);color:#fff}
+.tasklist li.next .tstate{color:var(--primary);font-weight:700}
+.hintbox{display:flex;gap:10px;align-items:flex-start;background:rgba(255,216,116,.16);border:2px solid var(--mark);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:1rem;color:#fff;max-width:none}
+.hintbox .icon{color:var(--mark)}
+button.chip:disabled{opacity:.45}
+.bigcheck{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--good-soft);color:var(--good);margin-bottom:14px}
+.bigcheck .icon{width:44px;height:44px}
+.code{font-size:1.3rem;letter-spacing:.12em;background:#e8eef2;border-radius:8px;padding:2px 10px}
+details.panel.more{border-top:1px solid var(--line);padding:8px 22px}
+</style>
+</head>
+<body>
+<header><div class="brand">Stroke Digital Skills Lab</div><button id="textSize" class="textsize" type="button" onclick="toggleLarge()" aria-pressed="false">Larger text</button></header>
+<main id="app"></main>
+<footer>Practice app with made-up information. It gives no medical care, sends no messages and connects to no devices.</footer>
+<script>
+/* ===== data.js ===== */
+'use strict';
+const VERSION='0.5.0',KEY='stroke-skills-v05';
+const localDay=(offset=0)=>{let d=new Date();d.setDate(d.getDate()+offset);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+const nowLocal=()=>{let d=new Date();return localDay()+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+const dayLabel=s=>new Date(s+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+const uid=()=>{try{return crypto.randomUUID();}catch(e){return Math.random().toString(36).slice(2,10)+Date.now().toString(36);}};
+const forms={A:{bp:[128,76],time:'08:00',weight:165,food:'Oatmeal',amount:'1 cup',calories:150,minutes:10,medName:'Practice medicine',medDose:'10 mg',medTimes:['08:00','20:00'],trend:[146,138,128],goalSteps:5000,achievedSteps:3200,goalMinutes:30,achievedMinutes:20},B:{bp:[134,82],time:'09:00',weight:172,food:'Yogurt',amount:'1 cup',calories:140,minutes:5,medName:'Sample medicine',medDose:'20 mg',medTimes:['09:00','21:00'],trend:[124,130,136],goalSteps:6000,achievedSteps:4500,goalMinutes:35,achievedMinutes:20}};
+const tasks=[
+ ['Record blood pressure','bp_entry'],['Import blood pressure','health_import'],['Read your BP trend','trend_interpretation'],['Add a medicine and schedule','medication_setup'],['Record a taken dose','medication_logging'],['Explain a skipped dose','medication_logging'],['Recognize stroke warning signs','health_information'],['Record activity','activity_entry'],['Choose Health app permissions','privacy_permissions'],['Send a detailed question','communication'],['Record your weight','weight_entry'],['Record dietary intake','diet_entry'],['Understand activity goals','activity_numeracy']
+];
+function seedData(){return {bp:[-6,-5,-4,-3,-2,-1].map((d,i)=>({id:'seed-bp-'+i,at:localDay(d)+'T08:00',sys:[146,142,144,138,136,132][i],dia:[88,86,85,82,80,78][i],source:'sample'})),meds:[],doseLogs:{},activity:[-6,-5,-4,-3,-2,-1,0].map((d,i)=>({id:'seed-act-'+i,date:localDay(d),at:localDay(d)+'T12:00',steps:[2300,3100,2700,4100,3600,3900,3200][i],minutes:[12,15,14,24,18,22,20][i],type:'Walking',source:'sample'})),weights:[],food:[],messages:[],goals:{steps:5000,minutes:30},permissions:{linked:false,bp:false,steps:false,exercise:false,weight:false,diet:false},sync:{},imports:[],hourly:[]};}
+const sources={
+ signs:{name:'American Stroke Association · Stroke symptoms',url:'https://www.stroke.org/en/about-stroke/stroke-symptoms'},
+ about:{name:'American Stroke Association · About stroke',url:'https://www.stroke.org/en/about-stroke'},
+ activity:{name:'American Heart Association · Physical activity recommendations',url:'https://www.heart.org/en/healthy-living/fitness/fitness-basics/aha-recs-for-physical-activity-in-adults'},
+ diet:{name:'American Heart Association · Diet and lifestyle recommendations',url:'https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/nutrition-basics/aha-diet-and-lifestyle-recommendations'},
+ bp:{name:'American Heart Association · Home blood pressure monitoring',url:'https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/monitoring-your-blood-pressure-at-home'},
+ prevention:{name:'American Stroke Association · Preventing another stroke',url:'https://www.stroke.org/en/life-after-stroke/preventing-another-stroke'}
+};
+const education=[
+ {id:'signs',title:'Stroke signs and calling 911',source:['signs'],text:['Sudden face drooping, arm weakness, or speech difficulty can be stroke warning signs. Remember B.E. F.A.S.T.: Balance, Eyes, Face, Arm, Speech, Time to call 911.','Sudden trouble seeing, loss of balance, difficulty walking, or a severe headache with no known cause can also be warning signs.','Call 911 immediately, even if the symptoms go away. Note when symptoms started or when you were last well. Use emergency medical services rather than driving yourself.']},
+ {id:'stroke',title:'Understanding stroke',source:['about','prevention'],text:['A stroke affects the brain. An ischemic stroke involves blocked blood flow; a hemorrhagic stroke involves bleeding.','Follow-up care and prevention depend on your stroke type and individual risks. Keep a current medicine list and discuss changes with your care team.']},
+ {id:'movement',title:'Physical activity and exercise',source:['activity'],text:['Regular activity supports heart and brain health. Adults generally aim for at least 150 minutes of moderate activity per week, or 75 minutes of vigorous activity, plus muscle-strengthening activity on at least two days.','After a stroke, work with your rehabilitation or care team to choose a safe activity type and starting amount. General recommendations are not an individualized exercise prescription.','Sit less and move more when you can. Short sessions can help you build toward an agreed goal. Walking and adapted seated exercise are examples to discuss with your team.']},
+ {id:'diet',title:'Food and healthy eating',source:['diet'],text:['Build meals around vegetables, fruit, whole grains, and healthy protein sources such as beans, fish, and nuts. Choose mostly unsaturated fats.','Limit highly processed foods, added sugars, and excess salt. Compare serving sizes and nutrition labels.','If stroke has affected swallowing, follow your speech-language pathologist’s food and liquid recommendations. A food log can support a discussion with your clinician or dietitian; it is not a personalized meal plan.']},
+ {id:'pressure',title:'Blood pressure at home',source:['bp'],text:['Use a validated upper-arm monitor with a cuff that fits. Sit quietly for at least five minutes before measuring and support your arm at heart level.','Avoid smoking, caffeine, or exercise for 30 minutes before the measurement. Measure on a bare arm and record the reading and time.','Discuss your BP goal and measurement schedule with your care team. Do not change prescribed medicines based only on an app graph.']},
+ {id:'medicines',title:'Medicines and prevention',source:['prevention'],text:['Your prevention plan may address blood pressure, cholesterol, diabetes, smoking, and the cause of your stroke. Medicines differ between people and stroke types.','Take medicines as prescribed and bring questions or access problems to your care team. This practice app does not advise how to manage a missed dose.']}
+];
+
+</script>
+<script>
+/* ===== app.js ===== */
+'use strict';
+const BUILD='0.5.0';
+const el=document.getElementById('app');
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state=null,view='setup',screen='home',startTick=null,storageOK=true,drafts={},skipTarget=null,importKind=null,toast='';
+try{state=JSON.parse(localStorage.getItem(KEY)||'null');if(state&&state.version!==VERSION)state=null;}catch(e){storageOK=false;}
+const v=id=>document.getElementById(id)?.value||'', checked=id=>!!document.getElementById(id)?.checked;
+const f=()=>forms[state?.form||'A'],D=()=>state.data,cur=()=>state.records[state.index];
+function save(){if(!state)return;state.ui={view,screen,drafts,skipTarget,importKind};try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){storageOK=false;}}
+function log(type,data={}){if(!state)return;state.events.push({at:new Date().toISOString(),task_index:state.mode==='assessment'?state.index:null,type,stage:state.stage||'baseline',...data});save();}
+function accrue(){if(startTick!==null&&cur()){cur().active_ms+=performance.now()-startTick;startTick=performance.now();}}
+const activeMs=()=>cur().active_ms+(startTick!==null?performance.now()-startTick:0);
+function remember(){for(const n of document.querySelectorAll('#surface input,#surface textarea,#surface select'))drafts[screen+':'+n.id]={value:n.value,checked:n.checked};save();}
+function restore(){for(const n of document.querySelectorAll('#surface input,#surface textarea,#surface select')){let a=drafts[screen+':'+n.id];if(a){n.value=a.value;if(n.type==='checkbox')n.checked=a.checked;}}}
+document.addEventListener('submit',event=>event.preventDefault(),true);
+document.addEventListener('input',remember);document.addEventListener('change',remember);
+function clearDraft(){if(state?.mode==='assessment'&&cur()?.status==='in_progress')return;for(const key of Object.keys(drafts))if(key.startsWith(screen+':'))delete drafts[key];}
+function nav(s){if(state.paused)return;if(s==='questionnaires'&&state.mode==='assessment'&&cur().status==='in_progress'){notify('Questionnaires are available before or after the task assessment. Finish or stop your tasks first.');return;}accrue();screen=s;toast='';skipTarget=null;if(state.mode==='assessment'){cur().navigation_count++;if(s==='home'&&cur().status==='in_progress')tele().home_returns++;}log('navigation',{screen:s});trackNavigation(s);render();window.scrollTo(0,0);}
+function result(target,ok,code){if(state.mode!=='assessment')return false;if(state.index!==target){log('off_task_action',{code});return false;}if(state.paused||cur().status!=='in_progress')return false;accrue();cur().attempts++;if(ok){log('task_submission',{code,correct:true});finish('complete');return true;}recordFailure(code);log('task_submission',{code,correct:false});toast='Saved. This does not match the task yet. Read the task again and have another try.';return false;}
+function pause(){if(state.paused){state.paused=false;startTick=cur().pending_message?null:performance.now();log('resumed');}else{accrue();startTick=null;state.paused=true;cur().pause_count++;log('paused');}render();}
+function finish(status){stopSpeaking();accrue();startTick=null;cur().status=status;closeSteps();cur().unaided_status=cur().assistance>0?'not_completed_before_assistance':status==='complete'?'completed_independently':status;cur().active_ms=Math.round(cur().active_ms);cur().ended_at=new Date().toISOString();state.paused=false;log('task_finished',{status});view='done';toast='';render();window.scrollTo(0,0);}
+
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state?.mode==='assessment'&&view==='app'&&cur().status==='in_progress'&&!state.paused){accrue();startTick=null;state.paused=true;cur().pause_count++;log('auto_pause_hidden');}else if(!document.hidden&&view==='app')render();});
+window.addEventListener('pagehide',()=>{if(startTick!==null){accrue();startTick=null;state.paused=true;save();}});
+setInterval(()=>{if(view==='app'&&state?.mode==='assessment'&&cur().status==='in_progress'&&!state.paused){accrue();save();let n=document.getElementById('timer');if(n)n.textContent=Math.round(activeMs()/1000);}},1000);
+
+</script>
+<script>
+/* ===== questionnaires.js ===== */
+'use strict';
+const instruments={
+ eheals:{name:'eHEALS · eHealth Literacy Scale',min:1,max:5,range:'8–40',citation:'Norman CD, Skinner HA. eHEALS: The eHealth Literacy Scale. J Med Internet Res. 2006;8(4):e27.',url:'https://doi.org/10.2196/jmir.8.4.e27',license:'© Cameron D. Norman and Harvey A. Skinner. Originally published in the Journal of Medical Internet Research, 14.11.2006. Creative Commons Attribution 2.0 (https://creativecommons.org/licenses/by/2.0/). Reproduced item text; electronic layout adapted. Item order follows Table 1.',items:['I know how to find helpful health resources on the Internet','I know how to use the Internet to answer my health questions','I know what health resources are available on the Internet','I know where to find helpful health resources on the Internet','I know how to use the health information I find on the Internet to help me','I have the skills I need to evaluate the health resources I find on the Internet','I can tell high quality from low quality health resources on the Internet','I feel confident in using information from the Internet to make health decisions']},
+ dhls:{name:'Digital Health Care Literacy Scale · 3 items',min:0,max:4,range:'0–12',citation:'Nelson LA, Pennings JS, Sommer EC, Popescu F, Barkin SL. A 3-Item Measure of Digital Health Care Literacy: Development and Validation Study. JMIR Form Res. 2022;6(4):e36043.',url:'https://doi.org/10.2196/36043',license:'© The authors, 2022. Originally published in JMIR Formative Research. Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Item text from the retained three-item scale; electronic layout adapted.',items:['I can use applications/programs (like Zoom) on my cell phone, computer, or another electronic device on my own (without asking for help from someone else).','I can set up a video chat using my cell phone, computer, or another electronic device on my own (without asking for help from someone else).','I can solve or figure out how to solve basic technical issues on my own (without asking for help from someone else).']}
+};
+
+</script>
+<script>
+/* ===== research.js ===== */
+'use strict';
+const stepDefinitions=[
+ ['locate','values','timestamp','saved'],['locate','permissions','preview','imported'],['locate','interpretation'],['locate','identity_dose','schedule','saved'],['locate','target_dose','logged'],['locate','target_dose','reason','logged'],['locate','response'],['locate','type_duration','date','saved'],['locate','link','permissions','saved'],['locate','recipient_topic','explanation','request','attachment','sent'],['locate','value_unit','date','saved'],['locate','food_amount','meal_date','calories','saved'],['locate','steps_remaining','minutes_remaining','response']
+];
+const stepLabels={locate:'Find the relevant section',values:'Enter the requested BP values',timestamp:'Choose the requested date and time',saved:'Save the entry',permissions:'Choose the required permissions',preview:'Open the import preview',imported:'Confirm the sample import',interpretation:'Interpret the graph',identity_dose:'Enter the medicine name and dose',schedule:'Set both daily times',target_dose:'Choose the correct medicine and dose time',logged:'Record the dose status',reason:'Describe the skipped-dose reason',response:'Submit the requested response',type_duration:'Enter the requested exercise type and duration',date:'Select the requested date',link:'Link the simulated Health app',recipient_topic:'Choose recipient and topic',explanation:'Explain the missed evening dose and delayed refill',request:'Request help arranging a refill',attachment:'Attach a BP reading',sent:'Save the practice message',value_unit:'Enter the requested weight and unit',food_amount:'Enter the food and portion',meal_date:'Select the meal and date',calories:'Enter the requested calories',steps_remaining:'Work out remaining steps',minutes_remaining:'Work out remaining active minutes'};
+const taskScreens=['bp','bp','bp','meds','meds','meds','learn','activity','sharing','contact','weight','diet','activity'];
+function ensureSteps(){let r=cur();r.steps??={};for(let k of stepDefinitions[state.index])r.steps[k]??={status:'not_observed',events:[],first_success:null};}
+function trackComponents(target,values,source='automatic'){if(state?.mode!=='assessment'||state.index!==target||state.paused||cur().status!=='in_progress')return;ensureSteps();for(let [key,correct]of Object.entries(values)){let st=cur().steps[key];if(!st)continue;let event={at:new Date().toISOString(),correct:!!correct,assistance:cur().assistance,active_ms:Math.round(activeMs()),source};st.events.push(event);st.latest_correct=event.correct;if(correct&&!st.first_success)st.first_success=event;st.status=st.first_success?(st.first_success.assistance===0?'demonstrated_independently':'demonstrated_with_help'):'not_demonstrated';}save();}
+function trackNavigation(s){if(taskScreens[state.index]===s)trackComponents(state.index,{locate:true});}
+function closeSteps(){ensureSteps();/* Untouched steps remain not_observed: no inferred failure. */}
+
+function activityGoalTaskUI(){let x=f();return `<h2>Separate practice goal card</h2><p>Use this scenario to work out what is still needed. These values are separate from your recorded activity.</p>${table(['Activity','Achieved','Goal'],[['Steps',x.achievedSteps,x.goalSteps],['Active minutes',x.achievedMinutes,x.goalMinutes]])}<form onsubmit="window.activityAnswer(event)">${input('stepsleft','How many more steps are needed?','number','','required min="0" step="1"')}${input('minutesleft','How many more active minutes are needed?','number','','required min="0" step="1"')}<button>Check answer</button></form>`;}
+
+</script>
+<script>
+/* ===== features.js ===== */
+'use strict';
+const titles={bp:'Blood pressure',meds:'Medicines',learn:'Learn',activity:'Activity',sharing:'Device sharing',contact:'Contact your team',weight:'Weight',diet:'Food diary',questionnaires:'Questionnaires'};
+const input=(id,label,type='text',value='',attrs='')=>`<label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(value)}" ${attrs}>`;
+const opts=(id,label,values)=>`<label for="${id}">${label}</label><select id="${id}">${values.map(x=>`<option value="${esc(Array.isArray(x)?x[0]:x)}">${esc(Array.isArray(x)?x[1]:x)}</option>`).join('')}</select>`;
+const table=(heads,rows)=>`<div class="tablewrap"><table><thead><tr>${heads.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+function trend(e){e.preventDefault();let r=[...D().bp].sort((a,b)=>a.at.localeCompare(b.at)),delta=state.mode==='assessment'&&state.index===2?f().trend[2]-f().trend[0]:r.at(-1).sys-r[0].sys;let answer=delta<0?'lower':delta>0?'higher':'same';trackComponents(2,{interpretation:v('trendAnswer')===answer});if(!result(2,v('trendAnswer')===answer,'trend'))notify(v('trendAnswer')===answer?'Correct. You read the trend.':toast||'Look at the first and latest top numbers and try again.');}
+function doseAction(id,t,status,reason=''){let m=D().meds.find(m=>m.id===id),key=id+'|'+localDay()+'|'+t;D().doseLogs[key]={status,reason,at:new Date().toISOString()};log('dose_logged',{medicine_id:id,time:t,status,reason});skipTarget=null;clearDraft();let target=status==='taken'?4:5;let ok=m.name.toLowerCase()===f().medName.toLowerCase()&&t===(target===4?f().medTimes[0]:f().medTimes[1])&&(target===4||/ran out|run out|no (pills|medicine|medication)|refill|empty/i.test(reason));trackComponents(target,{target_dose:m.name.toLowerCase()===f().medName.toLowerCase()&&t===(target===4?f().medTimes[0]:f().medTimes[1]),...(target===5?{reason:/ran out|run out|no (pills|medicine|medication)|refill|empty/i.test(reason)}:{}),logged:true});if(!result(target,ok,'dose_'+status))notify(toast||'Dose recorded as '+status+'.');}
+function skipDose(e,id,t){e.preventDefault();doseAction(id,t,'skipped',v('skipwhy').trim());}
+function pillbox(){let d=new Date(localDay()+'T12:00:00'),dow=(d.getDay()+6)%7,days=Array.from({length:7},(_,i)=>localDay(i-dow));return `<div class="tablewrap"><table class="pillbox"><thead><tr><th>Medicine / time</th>${days.map(s=>`<th>${dayLabel(s)}</th>`).join('')}</tr></thead><tbody>${D().meds.flatMap(m=>m.times.map(t=>`<tr><th>${esc(m.name)}<br>${fmt12(t)}</th>${days.map(day=>{let l=D().doseLogs[m.id+'|'+day+'|'+t],status=day<m.created?'—':l?.status||'scheduled';return `<td class="${status}" title="${esc(l?.reason||'')}">${status==='taken'?'✓ Taken':status==='skipped'?'× Skipped':status==='scheduled'?'○ Scheduled':'—'}</td>`;}).join('')}</tr>`)).join('')}</tbody></table></div>`;}
+function warningAnswer(e){e.preventDefault();trackComponents(6,{response:v('strokeAction')==='911'});if(!result(6,v('strokeAction')==='911','stroke_signs'))notify(v('strokeAction')==='911'?'Correct. Call 911 even if symptoms resolve.':toast||'That is not the best answer. Read the page and try again.');}
+function totals(day){let manual=D().activity.filter(a=>a.date===day&&a.source==='manual'),base=D().activity.filter(a=>a.date===day&&a.source!=='manual');return {steps:base.reduce((s,a)=>s+a.steps,0)+manual.filter(a=>!a.overlap).reduce((s,a)=>s+a.steps,0),minutes:base.reduce((s,a)=>s+a.minutes,0)+manual.filter(a=>!a.overlap).reduce((s,a)=>s+a.minutes,0)};}
+function activityUI(){if(state.mode==='assessment'&&state.index===12)return activityGoalTaskUI();let t=totals(localDay()),g=D().goals,days=Array.from({length:7},(_,i)=>localDay(i-6));return `<div class="grid">${[['Steps',t.steps,g.steps],['Active minutes',t.minutes,g.minutes]].map(([name,a,b])=>`<div class="stat"><h2>${name}</h2><div class="metric">${a} <small>/ ${b}</small></div><progress max="${b}" value="${Math.min(a,b)}"></progress>${state.mode==='assessment'?'':`<p>${Math.max(0,b-a)} remaining</p>`}</div>`).join('')}</div><p class="hint">Practice goals only. Agree on real goals with your care team.</p><form onsubmit="window.addActivity(event)"><h2>Add activity</h2>${input('acttype','Type of exercise','text','Walking','required maxlength="80"')}${input('actat','Date and start time','datetime-local',nowLocal(),'required')}<div class="grid">${input('actsteps','Steps','number',0,'min="0" max="100000" step="1" required')}${input('actmin','Active / exercise minutes','number','','min="0" max="1440" step="1" required')}</div><label class="check"><input id="overlap" type="checkbox">Already included in tracker totals (save as a note; do not add again)</label><div class="actions"><button>Save activity</button><button type="button" class="secondary" onclick="openImport('activity')">Import from Health app</button></div></form>${importPanel('activity')}<form onsubmit="window.activityAnswer(event)"><h2>Check your goals</h2>${state.mode==='assessment'&&state.index===12?`<div class="notice"><strong>Separate practice goal card</strong><p>Steps: ${f().achievedSteps} achieved / ${f().goalSteps} goal.<br>Active minutes: ${f().achievedMinutes} achieved / ${f().goalMinutes} goal.</p><p>Use this card, not the daily totals above. Work out what remains.</p></div>`:''}${input('stepsleft','How many more steps to reach today’s goal?','number','','required min="0" step="1"')}${input('minutesleft','How many more active minutes to reach today’s goal?','number','','required min="0" step="1"')}<button>Check answer</button></form><h2>Activity history</h2>${graph('Daily steps',days.map(dayLabel),[{name:'Steps',values:days.map(d=>totals(d).steps)}])}${graph('Daily active minutes',days.map(dayLabel),[{name:'Minutes',values:days.map(d=>totals(d).minutes)}])}<h3>Hourly activity · ${esc(D().hourlyDate||'no import yet')}</h3>${D().hourly.length?graph('Imported hourly steps',D().hourly.map(h=>h.hour),[{name:'Steps',values:D().hourly.map(h=>h.steps)}])+graph('Imported hourly active minutes',D().hourly.map(h=>h.hour),[{name:'Minutes',values:D().hourly.map(h=>h.minutes)}]):'<p>Import the sample tracker data to see hourly detail. Manual entries do not invent hourly tracker data.</p>'}${table(['When','Type','Steps','Minutes','Source / overlap'],D().activity.map(a=>[fmtDT(a.at||a.date),a.type,a.steps,a.minutes,a.source+(a.overlap?' · already counted':'')]))}`;}
+function addActivity(e){e.preventDefault();let a={id:uid(),at:v('actat'),date:v('actat').slice(0,10),type:v('acttype').trim(),steps:+v('actsteps'),minutes:+v('actmin'),overlap:checked('overlap'),source:'manual'};D().activity.push(a);trackComponents(7,{type_duration:/walk/i.test(a.type)&&a.minutes===f().minutes&&!a.overlap,date:a.date===localDay(),saved:true});log('activity_added',a);clearDraft();if(!result(7,a.date===localDay()&&/walk/i.test(a.type)&&a.minutes===f().minutes&&!a.overlap,'activity_entry'))notify(toast||'Activity saved.');}
+function activityAnswer(e){e.preventDefault();let t=state.mode==='assessment'&&state.index===12?{steps:f().achievedSteps,minutes:f().achievedMinutes}:totals(localDay()),g=state.mode==='assessment'&&state.index===12?{steps:f().goalSteps,minutes:f().goalMinutes}:D().goals;let a=+v('stepsleft')===Math.max(0,g.steps-t.steps),b=+v('minutesleft')===Math.max(0,g.minutes-t.minutes);trackComponents(12,{steps_remaining:a,minutes_remaining:b,response:true});if(!result(12,a&&b,'activity_goal'))notify(a&&b?'Your calculation matches the displayed goals.':'Check the achieved amounts and goals, then try again.');}
+
+function sharingUI(){let p=D().permissions;return `<p>Practice linking Apple Health, including readings from compatible Bluetooth cuffs and activity trackers.</p><div class="notice">Simulated connection. Safari cannot read your Apple Health data. Nothing is sent to a device or care team.</div><form onsubmit="window.savePermissions(event)"><label class="check"><input type="checkbox" id="linked" ${p.linked?'checked':''}>Link Health app (simulation)</label>${[['bp','Blood pressure'],['steps','Steps'],['exercise','Exercise minutes'],['weight','Body weight'],['diet','Dietary energy']].map(([k,t])=>`<label class="check"><input type="checkbox" id="perm-${k}" ${p[k]?'checked':''}>${t}</label>`).join('')}<button>Save sharing choices</button></form><p class="hint">You can change your choices here. Turning sharing off stops future sample imports; it does not erase previously imported records.</p>`;}
+function savePermissions(e){e.preventDefault();D().permissions={linked:checked('linked'),...Object.fromEntries(['bp','steps','exercise','weight','diet'].map(k=>[k,checked('perm-'+k)]))};log('permissions_saved',D().permissions);let p=D().permissions;trackComponents(8,{link:p.linked,permissions:p.steps&&p.exercise&&!p.weight&&!p.diet,saved:true});if(state.index===1)trackComponents(1,{permissions:p.linked&&p.bp});if(!result(8,p.linked&&p.steps&&p.exercise&&!p.weight&&!p.diet,'permissions'))notify(toast||'Sharing choices saved.');}
+function openImport(kind){importKind=kind;if(kind==='bp')trackComponents(1,{preview:true});render();}
+function importPanel(kind){if(importKind!==kind)return '';let p=D().permissions,allowed=p.linked&&(kind==='bp'?p.bp:p.steps&&p.exercise);return `<div class="notice"><h3>Review sample Health app import</h3><p>${kind==='bp'?'Two sample cuff readings: today 07:00 · 130/78; yesterday 07:00 · 134/80.':'Today’s sample tracker totals: 3,200 steps and 20 active minutes, with hourly detail. Replaces sample tracker totals; manual entries marked as additional remain separate.'}</p>${allowed?`<button onclick="importSamples('${kind}')">Confirm sample import</button>`:`<p>First enable ${kind==='bp'?'blood pressure':'steps and exercise minutes'} in Device sharing.</p><button onclick="nav('sharing')">Choose sharing permissions</button>`}<button class="link" onclick="importKind=null;render()">Cancel</button></div>`;}
+function importSamples(kind){let p=D().permissions;if(!p.linked||!(kind==='bp'?p.bp:p.steps&&p.exercise)){notify('Enable the required sharing options first.');return;}if(kind==='bp'){for(let [n,sys,dia] of [[0,130,78],[-1,134,80]]){let id='health-bp-'+localDay(n);if(!D().bp.some(a=>a.id===id))D().bp.push({id,at:localDay(n)+'T07:00',sys,dia,source:'Health sample'});}}else{D().activity=D().activity.filter(a=>!(a.date===localDay()&&a.source!=='manual'));D().activity.push({id:'health-activity-'+localDay(),date:localDay(),at:localDay()+'T23:59',steps:3200,minutes:20,type:'Tracker total',source:'Health sample'});D().hourlyDate=localDay();D().hourly=Array.from({length:24},(_,i)=>({hour:String(i).padStart(2,'0')+':00',steps:({8:800,10:400,12:1000,16:700,18:300})[i]||0,minutes:({8:5,12:10,16:5})[i]||0}));}D().imports.push({kind,at:new Date().toISOString()});importKind=null;log('health_sample_import',{kind});if(kind==='bp')trackComponents(1,{permissions:p.linked&&p.bp,imported:true});if(kind==='bp'&&result(1,true,'bp_import'))return;notify('Sample data imported. Repeating an import does not duplicate records.');}
+function contactUI(){return `<div class="warning">Practice inbox only. Messages are not sent. For new stroke symptoms, call 911.</div><form onsubmit="window.sendMessage(event)">${opts('recipient','To',[['','Choose who to write to'],'Scheduling','Stroke team'])}${opts('topic','Topic',[['','Choose a topic'],'General question','Medicine question'])}<label for="message">Your question</label><textarea id="message" required maxlength="3000" placeholder="Explain what happened and what help you need."></textarea>${opts('attachment','Attach a blood pressure reading',[['','No attachment'],...D().bp.map(a=>[a.id,`${fmtDT(a.at)} · ${a.sys}/${a.dia}`])])}<button>Send practice message</button></form>${D().messages.length?`<h2>Practice messages</h2>${D().messages.map(m=>`<article class="medcard"><strong>${esc(m.recipient)} · ${esc(m.topic)}</strong><p>${esc(m.body)}</p><p>${m.attachment?'BP reading attached':'No attachment'} · Not sent</p></article>`).join('')}`:''}`;}
+function weightUI(){let r=[...D().weights].sort((a,b)=>a.date.localeCompare(b.date));return `<form onsubmit="window.addWeight(event)">${input('weightdate','Date','date',localDay(),'required')}${input('weight','Weight','number','','required min="1" max="1500" step="0.1"')}${opts('weightunit','Unit',['lb','kg'])}<button>Save weight</button></form><h2>Weight history</h2>${graph('Daily weight · lb (kg converted)',r.map(a=>a.date),[{name:'Weight (lb)',values:r.map(a=>Math.round((a.unit==='kg'?a.value*2.2046226218:a.value)*10)/10)}])}${table(['Date','Recorded weight'],r.map(a=>[a.date,a.value+' '+a.unit]))}`;}
+function addWeight(e){e.preventDefault();let a={date:v('weightdate'),value:+v('weight'),unit:v('weightunit')};trackComponents(10,{value_unit:a.unit==='lb'&&a.value===f().weight,date:a.date===localDay(),saved:true});D().weights=D().weights.filter(x=>x.date!==a.date);D().weights.push(a);log('weight_saved',a);clearDraft();if(!result(10,a.date===localDay()&&a.unit==='lb'&&a.value===f().weight,'weight'))notify(toast||'Daily weight saved.');}
+function dietUI(){return `<form onsubmit="window.addFood(event)">${input('fooddate','Date','date',localDay(),'required')}${opts('meal','Meal',['Breakfast','Lunch','Dinner','Snack'])}${input('food','Food or drink','text','','required maxlength="100"')}${input('amount','Amount / serving size','text','','required maxlength="100"')}${input('calories','Calories (kcal, from label or estimate)','number','','required min="0" max="20000" step="1"')}<button>Add food</button></form><h2>Your food diary</h2><p>Today: <strong>${D().food.filter(a=>a.date===localDay()).reduce((s,a)=>s+a.calories,0)} kcal recorded</strong>. This is a log, not an intake target.</p>${table(['Date','Meal','Food','Amount','kcal'],D().food.map(a=>[a.date,a.meal,a.food,a.amount,a.calories]))}`;}
+function addFood(e){e.preventDefault();let a={id:uid(),date:v('fooddate'),meal:v('meal'),food:v('food').trim(),amount:v('amount').trim(),calories:+v('calories')};trackComponents(11,{food_amount:a.food.toLowerCase()===f().food.toLowerCase()&&a.amount.toLowerCase()===f().amount,meal_date:a.date===localDay()&&a.meal==='Breakfast',calories:a.calories===f().calories,saved:true});D().food.push(a);log('food_added',a);clearDraft();if(!result(11,a.date===localDay()&&a.meal==='Breakfast'&&a.food.toLowerCase()===f().food.toLowerCase()&&a.amount.toLowerCase()===f().amount&&a.calories===f().calories,'diet'))notify(toast||'Food added. You can add another item.');}
+function recordFailure(code,detail={}){let r=cur();r.incorrect_submissions++;r.failure_events??=[];r.failure_events.push({at:new Date().toISOString(),code,...detail,screen,assistance:r.assistance,active_ms:Math.round(activeMs())});let key=r.assistance>0?'failed_after_assistance':'failed_before_assistance';r[key]=(r[key]||0)+1;log('failed_attempt',{code,assistance:r.assistance,number:r.incorrect_submissions});}
+function failed(target,code,message){if(state.mode==='assessment'&&state.index===target&&cur().status==='in_progress')result(target,false,code);notify(message);}
+document.addEventListener('invalid',e=>{if(state?.mode!=='assessment'||view!=='app'||state.paused||cur().status!=='in_progress')return;const relevant={bp:[0],meds:[3,5],learn:[6],activity:[7,12],contact:[9],weight:[10],diet:[11]};if(!relevant[screen]?.includes(state.index))return;if(window.validationTick)return;window.validationTick=true;setTimeout(()=>window.validationTick=false,0);accrue();cur().attempts++;recordFailure('form_validation',{field:e.target.id||null});},true);
+
+</script>
+<script>
+/* ===== main.js ===== */
+'use strict';
+/* Stroke Digital Skills Lab v0.5 — participant-only assessment.
+   One flow: welcome → a few questions → a list of 13 tasks → thank you.
+   Hints replace researcher help, "Move on" replaces being stuck, and every
+   finished step is sent to the study's Google Form (see CONFIG). */
+
+/* ---------- where results are sent ----------
+   formAction: the Google Form's ".../formResponse" address. Leave empty to keep data on the device only.
+   fields: the form's entry ids for the five questions. */
+const CONFIG={
+ formAction:'https://docs.google.com/forms/d/e/1FAIpQLSfvPFSIVTw-vxly0G2rx1iVfBRjV0aXgbG9RZm1a2PkeZgW9g/formResponse',
+ fields:{study_code:'entry.1743566897',session_uid:'entry.34152439',record_type:'entry.1276179069',task_id:'entry.1832147303',payload:'entry.1793994708'}
+};
+
+/* ---------- small helpers ---------- */
+const fmt12=t=>{let [h,m]=t.split(':').map(Number);return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`;};
+const shortDay=s=>new Date(s.slice(0,10)+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const fmtDT=s=>shortDay(s)+(s.length>10?', '+fmt12(s.slice(11,16)):'');
+let prefLarge=false;
+const ICONS={
+ heart:'<path d="M12 20.5s-7.5-4.6-9.3-9.3C1.4 7.8 3.4 4.5 6.9 4.5c2 0 3.6 1.1 5.1 3 1.5-1.9 3.1-3 5.1-3 3.5 0 5.5 3.3 4.2 6.7-1.8 4.7-9.3 9.3-9.3 9.3z"/>',
+ pill:'<rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M9.2 9.2l5.6 5.6"/>',
+ book:'<path d="M5 4.5h13.5v13h-12a1.5 1.5 0 0 0 0 3h12"/><path d="M5 19V4.5"/><path d="M9 9h6"/>',
+ pulse:'<path d="M3 12h4.5l2.5-7 4 14 2.5-7H21"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+ message:'<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
+ scale:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 10a4 4 0 0 1 7 0"/><path d="M12 10l1.5-2.5"/>',
+ food:'<path d="M7 3v18"/><path d="M4.5 3v5a2.5 2.5 0 0 0 5 0V3"/><path d="M17 21V3c-2.5 1.5-3.5 4.5-3.5 9H17"/>',
+ sound:'<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/>',
+ hint:'<path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+ skip:'<path d="M5 5.5l9 6.5-9 6.5z"/><path d="M18 5.5v13"/>',
+ home:'<path d="M3.5 11.5L12 4l8.5 7.5"/><path d="M5.5 10v10h13V10"/>',
+ chevron:'<path d="M9 6l6 6-6 6"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+ alert:'<path d="M12 4l9 16H3z"/><path d="M12 10v4.5"/><path d="M12 17.5h.01"/>'
+};
+const icon=n=>`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+
+/* ---------- dialogs and files ---------- */
+function modal(html){const o=document.createElement('div');o.className='overlay';o.innerHTML=`<div class="dialog" role="dialog" aria-modal="true">${html}</div>`;document.body.appendChild(o);setTimeout(()=>o.querySelector('button')?.focus(),0);return o;}
+function askConfirm(message,yes='Yes',no='Go back'){return new Promise(resolve=>{const o=modal(`<p class="lead">${esc(message)}</p><div class="actions"><button data-answer="yes">${esc(yes)}</button><button class="secondary" data-answer="no">${esc(no)}</button></div>`);o.addEventListener('click',e=>{const a=e.target.closest('[data-answer]')?.dataset.answer;if(a){o.remove();resolve(a==='yes');}});});}
+function copyDialog(filename,text){const o=modal(`<h2>Copy ${esc(filename)}</h2><p>This view cannot save files. Copy the text and paste it into a new file with that name.</p><textarea readonly id="copyText"></textarea><p id="copyStatus" role="status" class="hint"></p><div class="actions"><button data-do="copy">Copy text</button><button class="secondary" data-do="close">Close</button></div>`);o.querySelector('#copyText').value=text;o.addEventListener('click',async e=>{const d=e.target.closest('[data-do]')?.dataset.do;if(d==='close')o.remove();if(d==='copy'){const t=o.querySelector('#copyText');try{await navigator.clipboard.writeText(text);o.querySelector('#copyStatus').textContent='Copied.';}catch(err){t.focus();t.select();o.querySelector('#copyStatus').textContent='Press Ctrl+C or Cmd+C to copy the selected text.';}}});}
+const inClaude=()=>!!window.claude?.use;
+let downloadsPromise=null;
+function downloadsCapability(){if(!inClaude())return Promise.resolve(null);downloadsPromise??=Promise.resolve(window.claude.use('downloads')).catch(()=>null);return Promise.race([downloadsPromise,new Promise(r=>setTimeout(()=>r(null),2500))]);}
+async function saveFile(filename,text){
+ if(inClaude()){const cap=await downloadsCapability();if(cap){try{await cap.save({filename,data:text});return;}catch(err){if(err?.code==='declined')return;}}copyDialog(filename,text);return;}
+ try{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);}catch(e){copyDialog(filename,text);}
+}
+
+/* ---------- sending results to the study's Google Form ---------- */
+const syncReady=()=>!!CONFIG.formAction&&Object.values(CONFIG.fields).every(Boolean)&&!inClaude();
+let flushing=false;
+function queueRecord(type,taskId,payload){state.outbox??=[];state.outbox.push({id:uid(),type,task_id:taskId||'',queued_at:new Date().toISOString(),payload});save();flush();}
+async function flush(){if(!state||!syncReady()||flushing)return;flushing=true;
+ try{while(state.outbox?.length){const item=state.outbox[0],body=new URLSearchParams();
+   body.set(CONFIG.fields.study_code,state.session_id);body.set(CONFIG.fields.session_uid,state.session_uid);body.set(CONFIG.fields.record_type,item.type);body.set(CONFIG.fields.task_id,item.task_id);body.set(CONFIG.fields.payload,JSON.stringify({app_version:VERSION,queued_at:item.queued_at,...item.payload}));
+   await fetch(CONFIG.formAction,{method:'POST',mode:'no-cors',body});   /* the reply is opaque; a network failure throws */
+   state.outbox.shift();state.sent_count=(state.sent_count||0)+1;save();}}
+ catch(e){/* offline or blocked: records stay queued and are retried */}
+ finally{flushing=false;if(view==='end')render();}}
+addEventListener('online',flush);
+const archiveKey='stroke-skills-v05-archive';
+function archiveCurrent(){if(!state)return;try{const list=JSON.parse(localStorage.getItem(archiveKey)||'[]');list.push(state);localStorage.setItem(archiveKey,JSON.stringify(list.slice(-20)));}catch(e){}}
+
+/* ---------- tap-level telemetry, read aloud, text size ---------- */
+function tele(){const r=cur();r.tele??={first_action_ms:null,taps:0,missed:0,missed_left:0,missed_right:0,corrections:0,home_returns:0,read_aloud:0,pointer:null,log:[]};return r.tele;}
+const teleLive=()=>state?.mode==='assessment'&&view==='app'&&!state.paused&&cur()?.status==='in_progress';
+const outsideTask=n=>!!n.closest?.('.overlay');
+document.addEventListener('pointerdown',e=>{if(!teleLive()||outsideTask(e.target))return;const t=tele();if(t.first_action_ms===null)t.first_action_ms=Math.round(activeMs());},true);
+document.addEventListener('click',e=>{if(!teleLive()||outsideTask(e.target))return;const t=tele(),ms=Math.round(activeMs()),control=e.target.closest('button,a,input,select,textarea,label,summary'),x=e.clientX/innerWidth,y=e.clientY/innerHeight;if(t.first_action_ms===null)t.first_action_ms=ms;t.taps++;if(e.pointerType)t.pointer=e.pointerType;if(!control){t.missed++;if(x<.5)t.missed_left++;else t.missed_right++;}if(t.log.length<200)t.log.push([ms,Math.round(x*1000)/10,Math.round(y*1000)/10,control?1:0,e.target.closest('.taskcard')?'task':e.target.closest('header')?'header':'app',screen,control?(control.id||control.tagName.toLowerCase()+':'+(control.tagName==='BUTTON'?control.textContent.trim().slice(0,24):'')):'']);},true);
+document.addEventListener('beforeinput',e=>{if(!teleLive()||outsideTask(e.target))return;if(e.inputType?.startsWith('delete'))tele().corrections++;},true);
+const canSpeak=()=>'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+function speak(text){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=.9;u.lang='en-US';speechSynthesis.speak(u);}catch(e){}}
+function readAloud(){const r=cur();speak(prompts()[state.index]+(r.hints_shown?' Hint: '+hints()[state.index][r.hints_shown-1]:''));tele().read_aloud++;log('read_aloud');}
+function stopSpeaking(){try{if(canSpeak())speechSynthesis.cancel();}catch(e){}}
+function toggleLarge(){const on=!(state?state.large:prefLarge);if(state){state.large=on;log('text_size',{large:on});}else prefLarge=on;document.documentElement.classList.toggle('large',on);document.getElementById('textSize').setAttribute('aria-pressed',String(on));}
+
+/* ---------- questions before the tasks ---------- */
+const ABOUT=[
+ {id:'ageband',text:'How old are you?',options:['18 to 44','45 to 64','65 to 74','75 to 84','85 or older']},
+ {id:'phone_use',text:'How often do you use a smartphone?',options:['Every day','Every week','Less than every week','Never']},
+ {id:'health_app',text:'Have you used a health app or patient website before?',options:['Often','A few times','Never']},
+ {id:'hand',text:'Which hand are you using for this today?',options:['Right hand','Left hand','Both hands']},
+ {id:'hardest',text:'Since your stroke, what is hardest when you use a phone or tablet?',options:['Using my hand','Seeing the screen','Reading or finding words','Remembering the steps','Nothing is hard']},
+ {id:'helper',text:'Is someone helping you with this right now?',options:['No, I am doing it myself','Yes, someone is helping me']}
+];
+const AGREE=['Strongly disagree','Disagree','Neutral','Agree','Strongly agree'];
+const QUESTIONS=[...ABOUT.map(q=>({...q,group:'about',lead:'About you',values:q.options})),...Object.entries(instruments).flatMap(([key,q])=>q.items.map((text,i)=>({id:`${key}_${i+1}`,group:key,lead:'How much do you agree?',text,options:AGREE,values:AGREE.map((_,j)=>q.min+j)})))];
+function questionUI(){const q=QUESTIONS[state.q],a=state.answers[q.id];el.innerHTML=`<section class="panel welcome"><div class="taskmeta dark"><span>Question ${state.q+1} of ${QUESTIONS.length}</span></div><div class="bar" aria-hidden="true"><div style="width:${Math.round(state.q/QUESTIONS.length*100)}%"></div></div><div class="eyebrow">${esc(q.lead)}</div><h1 class="question">${esc(q.text)}</h1><div class="options">${q.options.map((o,i)=>`<button class="option ${a&&a.value===q.values[i]?'chosen':''}" onclick="answer(${i})">${esc(o)}</button>`).join('')}</div><div class="actions split">${state.q>0?'<button class="link" onclick="state.q--;render()">Back</button>':'<span></span>'}<button class="link" onclick="answer(null)">Skip this question</button></div></section>`;}
+function answer(i){const q=QUESTIONS[state.q];state.answers[q.id]=i===null?{value:null,at:new Date().toISOString()}:{value:q.values[i],label:q.options[i],at:new Date().toISOString()};state.q++;
+ if(state.q>=QUESTIONS.length){const about=Object.fromEntries(ABOUT.map(a=>[a.id,state.answers[a.id]?.value??null]));state.questionnaires={};
+  for(const [key,inst] of Object.entries(instruments)){const items=inst.items.map((_,n)=>state.answers[`${key}_${n+1}`]?.value??null);state.questionnaires[key]={items,answered:items.filter(x=>x!==null).length,total:items.every(x=>x!==null)?items.reduce((x,y)=>x+y,0):null,range:inst.range,mode:'Self-completed in app',before_tasks:true};}
+  state.questions_done_at=new Date().toISOString();log('questions_finished');queueRecord('about','',about);queueRecord('questionnaires','',state.questionnaires);view='list';}
+ render();window.scrollTo(0,0);}
+
+/* ---------- task wording and hints: [[...]] marks the values to find or enter ---------- */
+function promptParts(){let x=f(),t=x.medTimes.map(fmt12);return [
+ `Record your practice blood pressure of [[${x.bp[0]} over ${x.bp[1]}]], [[today at ${fmt12(x.time)}]].`,
+ `Import the sample blood pressure readings from the [[Health app]]. Turn on blood pressure sharing if needed.`,
+ `Look at the [[practice trend graph]]. Is the latest top number lower, the same, or higher than the first?`,
+ `Add the medicine [[${x.medName}]], dose [[${x.medDose}]], taken every day at [[${t[0]}]] and [[${t[1]}]].`,
+ `Record today’s [[${t[0]}]] dose of ${x.medName} as [[taken]].`,
+ `Record today’s [[${t[1]}]] dose of ${x.medName} as [[skipped]]. Give the reason: [[you ran out]].`,
+ `Find the information about [[stroke warning signs]]. Then answer the question at the bottom of that page.`,
+ `Add a [[${x.minutes}-minute walk]] for [[today]] and save it.`,
+ `Link the Health app for [[steps]] and [[exercise minutes]] only. Keep weight and diet sharing [[off]]. Save your choices.`,
+ `Send the [[Stroke team]] a [[medicine question]]. Say that you missed your evening medicine because your refill was late. Ask how to get a refill. [[Attach a blood pressure reading]]. Use your own words.`,
+ `Record your practice weight of [[${x.weight} lb]] for [[today]].`,
+ `Add [[${x.food}]], [[${x.amount}]], [[${x.calories} calories]], for [[breakfast today]].`,
+ `Open Activity. Use the [[practice goal card]] to work out how many more steps and active minutes are needed.`];}
+const prompts=()=>promptParts().map(s=>s.replace(/\[\[|\]\]/g,''));
+const promptHTML=i=>esc(promptParts()[i]).replace(/\[\[/g,'<b>').replace(/\]\]/g,'</b>');
+/* Each task has two hints: [where to look, the steps one by one]. They are the same for everyone. */
+function hints(){let x=f(),t=x.medTimes.map(fmt12);return [
+ ['Go to Home and open Blood pressure.',`Open Blood pressure. Type ${x.bp[0]} in Top number and ${x.bp[1]} in Bottom number. Set the date and time to today at ${fmt12(x.time)}. Tap Save reading.`],
+ ['Sharing has to be turned on first. Look in Device sharing.','Open Device sharing. Tick Link Health app and Blood pressure, then tap Save sharing choices. Go Home and open Blood pressure. Tap Import from Health app, then Confirm sample import.'],
+ ['Go to Home and open Blood pressure. The practice trend graph is lower on that page.','Open Blood pressure and scroll to the practice trend graph. Compare the first dot with the last dot. Choose your answer under the graph and tap Check answer.'],
+ ['Go to Home and open Medicines. Look for Add a medicine.',`Open Medicines and scroll to Add a medicine. Type ${x.medName} and ${x.medDose}. Set the first time to ${t[0]} and the second time to ${t[1]}. Tap Add medicine.`],
+ ['Go to Home and open Medicines. Today’s doses are at the top.',`Open Medicines. Under ${x.medName}, find ${t[0]} and tap Taken.`],
+ ['Go to Home and open Medicines. Today’s doses are at the top.',`Open Medicines. Under ${x.medName}, find ${t[1]} and tap Skipped. Type that you ran out, then tap Save skipped dose.`],
+ ['Go to Home and open Learn.','Open Learn and read Stroke signs and calling 911. Scroll to the question at the bottom, choose your answer and tap Check answer.'],
+ ['Go to Home and open Activity. Look for Add activity.',`Open Activity and scroll to Add activity. Keep Walking and today’s date. Type ${x.minutes} in Active minutes. Tap Save activity.`],
+ ['Go to Home and open Device sharing.','Open Device sharing. Tick Link Health app, Steps and Exercise minutes. Leave Body weight and Dietary energy unticked. Tap Save sharing choices.'],
+ ['Go to Home and open Contact your team.','Open Contact your team. Choose Stroke team and Medicine question. Write your message. Under Attach a blood pressure reading, choose a reading. Tap Send practice message.'],
+ ['Go to Home and open Weight.',`Open Weight. Keep today’s date. Type ${x.weight}, keep lb, and tap Save weight.`],
+ ['Go to Home and open Food diary.',`Open Food diary. Keep today’s date and Breakfast. Type ${x.food}, ${x.amount} and ${x.calories}. Tap Add food.`],
+ ['Go to Home and open Activity. The practice goal card is on that page.','Open Activity. For steps, take the achieved number away from the goal. Do the same for active minutes. Type both answers and tap Check answer.']];}
+
+/* Task names as the participant sees them in the list (the data keep the original names). */
+const TASK_NAMES=['Record a blood pressure reading','Import blood pressure readings','Read a blood pressure graph','Add a medicine','Record a dose you took','Record a dose you skipped','Find the stroke warning signs','Record a walk','Choose what to share','Write a message to your team','Record your weight','Add a food','Work out an activity goal'];
+
+/* ---------- starting, resuming and moving between screens ---------- */
+function render(){document.documentElement.classList.toggle('large',!!(state?state.large:prefLarge));document.getElementById('textSize').setAttribute('aria-pressed',String(!!(state?state.large:prefLarge)));
+ ({welcome:welcomeUI,questions:questionUI,list:listUI,app,done,end:endUI})[view]();if(view==='app')restore();save();}
+const urlCode=()=>{try{return (new URLSearchParams(location.search).get('code')||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,24);}catch(e){return '';}};
+function welcomeUI(){el.innerHTML=`<section class="panel welcome"><div class="eyebrow">Research study</div><h1>Try out a follow-up app</h1><ul class="plain"><li>First, a few quick questions about you.</li><li>Then ${tasks.length} short tasks in a practice app.</li><li>All of the health information is made up.</li><li>If a task is hard, you can ask for a hint or move on.</li></ul><form onsubmit="window.begin(event)"><label for="sid">Your study code</label><input id="sid" value="${esc(urlCode())}" pattern="[A-Za-z0-9_\\-]{1,24}" maxlength="24" required autocomplete="off" autocapitalize="characters"><p class="hint">The study team gave you this code. It is letters and numbers only.</p><button class="big">Start</button></form></section>
+<details class="panel more"><summary>About this practice app</summary><p>This is a research prototype. It gives no medical care, sends no messages to a care team and connects to no devices. Your answers and how you used the app are stored under your study code and sent to the study team.</p>${Object.values(instruments).map(q=>`<p class="hint"><a href="${q.url}" target="_blank" rel="noopener">${esc(q.citation)}</a> ${esc(q.license)}</p>`).join('')}</details>`;}
+const newRecord=i=>({task_id:'T'+String(i+1).padStart(2,'0'),domain:tasks[i][1],status:'not_started',assistance:0,assistance_events:[],hints_shown:0,attempts:0,incorrect_submissions:0,failed_before_assistance:0,failed_after_assistance:0,navigation_count:0,active_ms:0,pause_count:0,reason:null});
+function begin(e){e.preventDefault();archiveCurrent();const plan=tasks.map((_,i)=>i);
+ state={version:VERSION,app_build:BUILD,session_uid:uid(),session_id:v('sid').trim(),mode:'assessment',form:'A',language:'English',large:prefLarge,created_at:new Date().toISOString(),index:plan[0],plan,stage:'baseline',protocol_revision:'DHC-0.5',records:plan.map(newRecord),events:[],answers:{},q:0,questionnaires:{},data:seedData(),paused:false,outbox:[],sent_count:0,platform:{user_agent:navigator.userAgent,width:innerWidth,height:innerHeight,touch_points:navigator.maxTouchPoints||0}};
+ drafts={};screen='home';startTick=null;view='questions';save();queueRecord('session_start','',{created_at:state.created_at,platform:state.platform,large_text:state.large,protocol:state.protocol_revision});render();window.scrollTo(0,0);}
+function resume(){startTick=null;const ui=state.ui||{};screen=ui.screen||'home';drafts=ui.drafts||{};skipTarget=ui.skipTarget||null;importKind=ui.importKind||null;
+ if(state.completed_at)view='end';else if(state.q<QUESTIONS.length)view='questions';else if(cur().status==='in_progress'){state.paused=true;view='app';log('reload_resume_paused',{screen});}else if(cur().status==='not_started')view='list';else view='done';
+ render();flush();}
+function listUI(){const pos=state.plan.indexOf(state.index),finished=state.records.filter(r=>!['not_started','in_progress'].includes(r.status)).length;
+ el.innerHTML=`<section class="panel"><div class="eyebrow">${finished} of ${state.plan.length} tasks finished</div><h1>Your tasks</h1><p>${finished?'Take a break if you need one.':'Do them one at a time. If one is too hard, you can ask for a hint or move on.'}</p><button class="big" onclick="startTask()">Start task ${pos+1}</button><ol class="tasklist">${state.plan.map((i,k)=>{const r=state.records[i],st=r.status==='complete'?'done':k<pos?'moved':k===pos?'next':'later';return `<li class="${st}"><span class="marker">${st==='done'?icon('check'):st==='moved'?icon('skip'):k+1}</span><span class="tname">${esc(TASK_NAMES[i])}</span><span class="tstate">${st==='done'?'Done':st==='moved'?'Moved on':st==='next'?'Next':''}</span></li>`;}).join('')}</ol></section>`;}
+function startTask(){drafts={};screen='home';view='app';state.paused=false;toast='';
+ if([4,5].includes(state.index)&&!D().meds.some(m=>m.name===f().medName)){D().meds.push({id:uid(),name:f().medName,dose:f().medDose,times:f().medTimes,created:localDay(),fixture:true});log('medication_fixture_for_task');}
+ if(state.index===2)cur().trend_fixture={first:f().trend[0],last:f().trend[2]};
+ ensureSteps();tele();cur().status='in_progress';cur().started_at=new Date().toISOString();startTick=performance.now();log('task_started');render();window.scrollTo(0,0);}
+function notify(message){toast=message;render();document.querySelector('.workspace .notice')?.scrollIntoView({block:'center'});}
+
+/* ---------- the practice app shell and the task card ---------- */
+function app(){el.innerHTML=`${taskbar()}${state.paused?'<section class="panel welcome"><h1>Paused</h1><p class="lead">Your work is saved. Carry on when you are ready.</p><button class="big" onclick="pause()">Carry on</button></section>':`<section class="panel workspace"><div class="screenhead">${screen!=='home'?`<button class="back" onclick="nav('home')">${icon('home')}Home</button>`:''}<h1>${screen==='home'?'Your follow-up':titles[screen]||'Your follow-up'}</h1></div>${toast?`<div class="notice" role="status">${esc(toast)}</div>`:''}<div id="surface">${surface()}</div></section>`}`;}
+function taskbar(){const r=cur(),pos=state.plan.indexOf(state.index)+1,h=r.hints_shown||0;return `<section class="taskcard" aria-label="Your task"><div class="taskmeta"><span>Task ${pos} of ${state.plan.length}</span><span class="dots" aria-hidden="true">${state.plan.map((_,k)=>`<i class="${k<pos-1?'past':k===pos-1?'now':''}"></i>`).join('')}</span></div><h2 id="taskPrompt">${promptHTML(state.index)}</h2>${h?`<p class="hintbox">${icon('hint')}<span>${esc(hints()[state.index][h-1])}</span></p>`:''}<div class="taskactions">${canSpeak()?`<button class="chip" onclick="readAloud()">${icon('sound')}Listen</button>`:''}<button class="chip" onclick="showHint()" ${h>=2?'disabled':''}>${icon('hint')}${h?'More help':'Hint'}</button><button class="chip" onclick="moveOn()">${icon('skip')}Move on</button></div>${!h&&r.incorrect_submissions>=2?'<p class="tasknote">Stuck? Tap Hint, or tap Move on to go to the next task.</p>':h>=2&&r.incorrect_submissions>=3?'<p class="tasknote">It is fine to move on to the next task.</p>':''}</section>`;}
+function showHint(){const r=cur();if((r.hints_shown||0)>=2||r.status!=='in_progress'||state.paused)return;accrue();r.hints_shown=(r.hints_shown||0)+1;const level=r.hints_shown===1?2:3;if(r.assistance===0)r.unaided_status='not_completed_before_assistance';r.assistance=Math.max(r.assistance,level);r.assistance_events.push({id:uid(),level,at:new Date().toISOString(),active_ms:Math.round(activeMs()),detail:hints()[state.index][r.hints_shown-1],source:'app_hint',failed_before:r.incorrect_submissions});log('hint_shown',{hint:r.hints_shown});render();window.scrollTo(0,0);}
+async function moveOn(){if(!await askConfirm('Move on to the next task? You will not come back to this one.','Yes, move on','No, keep trying'))return;if(cur().status!=='in_progress')return;cur().reason='Participant moved on';finish('skipped');}
+
+/* ---------- after each task ---------- */
+function done(){if(cur().participant_ease===undefined){el.innerHTML=`<section class="panel welcome"><h1>Thank you</h1><p class="lead">How easy or hard was that task?</p><div class="ease" role="group" aria-label="1 means very hard, 7 means very easy">${[1,2,3,4,5,6,7].map(n=>`<button class="secondary" onclick="setEase(${n})">${n}</button>`).join('')}</div><div class="easeends"><span>Very hard</span><span>Very easy</span></div><button class="link" onclick="setEase(null)">I would rather not say</button></section>`;return;}next();}
+function setEase(n){cur().participant_ease={value:n,at:new Date().toISOString()};log('participant_ease',{value:n});queueRecord('task',cur().task_id,taskPayload(cur(),state.index));next();}
+function next(){const position=state.plan.indexOf(state.index);
+ if(position===state.plan.length-1){state.completed_at=new Date().toISOString();log('session_finished');queueRecord('session_end','',{...score(),created_at:state.created_at,completed_at:state.completed_at,total_active_ms:state.records.reduce((s,r)=>s+r.active_ms,0),large_text:state.large});view='end';}
+ else{state.index=state.plan[position+1];view='list';}render();window.scrollTo(0,0);}
+/* 3 = done with no hint, 2 = done after the first hint, 1 = done after the step-by-step hint, 0 = not completed */
+const taskScore=r=>r.status==='complete'?(r.assistance===0?3:r.assistance<=2?2:1):r.status==='skipped'?0:null;
+function score(){const a=state.records.filter(r=>r.status==='complete'),points=state.records.map(taskScore).filter(x=>x!==null);return{tasks:state.plan.length,completed:a.length,completed_without_hint:a.filter(r=>r.assistance===0).length,completed_first_try_without_hint:a.filter(r=>r.assistance===0&&!r.incorrect_submissions).length,moved_on:state.records.filter(r=>r.status==='skipped').length,points:points.reduce((x,y)=>x+y,0),points_possible:points.length*3};}
+function taskPayload(r,i){const t=r.tele||{};return{task:tasks[i][0],domain:r.domain,position:state.plan.indexOf(i)+1,status:r.status==='skipped'?'moved_on':r.status,score_0_3:taskScore(r),hints_used:r.hints_shown||0,active_ms:r.active_ms,active_ms_before_first_hint:r.assistance_events[0]?.active_ms??r.active_ms,time_to_first_action_ms:t.first_action_ms,attempts:r.attempts,failed_attempts:r.incorrect_submissions,failed_before_hint:r.failed_before_assistance,failed_after_hint:r.failed_after_assistance,taps:t.taps,missed_taps:t.missed,missed_taps_left_half:t.missed_left,missed_taps_right_half:t.missed_right,corrections:t.corrections,home_returns:t.home_returns,screen_changes:r.navigation_count,listen_uses:t.read_aloud,pointer_type:t.pointer,pause_count:r.pause_count,ease_1_7:r.participant_ease?.value??null,steps:Object.fromEntries(Object.entries(r.steps||{}).map(([k,s])=>[k,s.status])),failure_codes:(r.failure_events||[]).map(x=>x.code),message_check:r.message_check||undefined,started_at:r.started_at,ended_at:r.ended_at,tap_log:t.log||[]};}
+function exportObject(){const {ui,outbox,...rest}=state;return{...rest,summary:score(),unsent_records:outbox?.length||0,exported_at:new Date().toISOString(),simulation:true};}
+function endUI(){const waiting=state.outbox?.length||0;el.innerHTML=`<section class="panel welcome"><div class="bigcheck">${icon('check')}</div><h1>All done. Thank you.</h1><p class="lead">You have finished every task. You can close this page now.</p><p>Your completion code is <b class="code">${esc(state.session_uid.slice(0,6).toUpperCase())}</b></p>
+${syncReady()?(waiting?`<div class="warning" role="status"><strong>Your results have not all been sent yet.</strong><p>Check the internet connection and keep this page open.</p><button class="secondary" onclick="flush()">Send again</button></div>`:'<p class="notice" role="status">Your results were sent to the study team.</p>'):'<p class="hint" role="status">Results are stored on this device only. Sending to the study team is not switched on in this copy.</p>'}
+<details class="more"><summary>For the study team</summary><p class="hint">Session ${esc(state.session_id)} · ${state.sent_count||0} records sent · ${waiting} waiting.</p><div class="actions"><button class="secondary" onclick="saveFile('stroke-skills-v05-${esc(state.session_id)}.json',JSON.stringify(exportObject(),null,2))">Save a copy of this session</button><button class="secondary" onclick="startOver()">Start a new session</button></div></details></section>`;}
+async function startOver(){if(!await askConfirm('Start a new session on this device? The finished session stays stored here.','Start new session','Go back'))return;archiveCurrent();try{localStorage.removeItem(KEY);}catch(e){}state=null;view='welcome';render();window.scrollTo(0,0);}
+
+/* ---------- practice app screens ---------- */
+const TILES={bp:['heart','Blood pressure','Record and review'],meds:['pill','Medicines','Your list and daily doses'],learn:['book','Learn','Stroke signs and healthy living'],activity:['pulse','Activity','Steps and active minutes'],sharing:['link','Device sharing','Health app connection'],contact:['message','Contact your team','Write a message'],weight:['scale','Weight','Daily entries'],diet:['food','Food diary','Foods and portions']};
+function surface(){if(screen==='home')return `<div class="emergency">${icon('alert')}<div><strong>Know the signs of stroke</strong><p>Sudden balance or vision changes, face drooping, arm weakness or speech difficulty: call 911, even if the symptoms go away.</p><button class="secondary" onclick="nav('learn')">Learn the warning signs</button></div></div><nav class="tiles" aria-label="App sections">${Object.entries(TILES).map(([k,[ic,title,sub]])=>`<button class="tile" onclick="nav('${k}')"><span class="tileicon">${icon(ic)}</span><span class="tiletext"><b>${title}</b><small>${sub}</small></span>${icon('chevron')}</button>`).join('')}</nav>`;
+ return ({bp:bpUI,meds:medUI,learn:learnUI,activity:activityUI,sharing:sharingUI,contact:contactUI,weight:weightUI,diet:dietUI}[screen]||(()=>''))();}
+const SERIES_COLORS=['#0c5a73','#b4541a'];
+function graph(label,labels,series,longLabels){if(!labels.length)return '<p>No readings yet.</p>';const all=series.flatMap(s=>s.values),top=Math.max(1,...all),low=Math.min(...all),lo=low>0?Math.floor(low*.9/10)*10:0,hi=Math.max(lo+1,Math.ceil(top/10)*10);
+ const w=360,h=230,left=42,right=14,topPad=14,bottom=40,iw=w-left-right,ih=h-topPad-bottom,x=i=>left+(labels.length===1?iw/2:i*iw/(labels.length-1)),y=n=>topPad+ih-((n-lo)/(hi-lo))*ih;
+ return `<figure><figcaption>${esc(label)}</figcaption><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}. Exact values are in the table below.">${[0,.5,1].map(t=>{const val=lo+t*(hi-lo);return `<line x1="${left}" y1="${y(val)}" x2="${w-right}" y2="${y(val)}" stroke="#d5dde3"/><text x="${left-6}" y="${y(val)+4}" font-size="12" text-anchor="end">${Math.round(val)}</text>`;}).join('')}${series.map((s,j)=>`<polyline points="${s.values.map((n,i)=>`${x(i)},${y(n)}`).join(' ')}" fill="none" stroke="${SERIES_COLORS[j]}" stroke-width="3" stroke-linejoin="round"/>${s.values.map((n,i)=>`<circle cx="${x(i)}" cy="${y(n)}" r="${labels.length>12?2.5:5}" fill="${SERIES_COLORS[j]}"/>`).join('')}`).join('')}${labels.map((l,i)=>i===0||i===labels.length-1||(labels.length>2&&labels.length<=4)||i===Math.floor(labels.length/2)?`<text x="${x(i)}" y="${h-14}" text-anchor="${i===0?'start':i===labels.length-1?'end':'middle'}" font-size="12">${esc(l)}</text>`:'').join('')}</svg>${series.length>1?`<p class="key">${series.map((s,i)=>`<span><i style="background:${SERIES_COLORS[i]}"></i>${esc(s.name)}</span>`).join('')}</p>`:''}<details><summary>See the exact values</summary>${table(['Date or time',...series.map(s=>s.name)],labels.map((l,i)=>[longLabels?longLabels[i]:l,...series.map(s=>s.values[i])]))}</details></figure>`;}
+function bpUI(){const r=[...D().bp].sort((a,b)=>a.at.localeCompare(b.at)),trendTask=state.index===2;
+ return `<form onsubmit="window.addBP(event)"><h2>Record a reading</h2><div class="grid">${input('sys','Top number (systolic)','number','','required min="40" max="300" step="1" inputmode="numeric"')}${input('dia','Bottom number (diastolic)','number','','required min="20" max="200" step="1" inputmode="numeric"')}</div>${input('bpat','Date and time','datetime-local',nowLocal(),'required')}<button type="button" class="link" onclick="document.getElementById('bpat').value=nowLocal();remember()">Use the time right now</button><div class="actions"><button>Save reading</button><button type="button" class="secondary" onclick="openImport('bp')">Import from Health app</button></div></form>${importPanel('bp')}
+<h2>${trendTask?'Practice trend graph':'Your readings'}</h2>${trendTask?graph('Top number · mmHg',['First','Middle','Latest'],[{name:'Top number',values:f().trend}]):graph('Blood pressure · mmHg',r.map(a=>shortDay(a.at)),[{name:'Top number',values:r.map(a=>a.sys)},{name:'Bottom number',values:r.map(a=>a.dia)}],r.map(a=>fmtDT(a.at)))}
+<form onsubmit="window.trend(event)">${opts('trendAnswer','Is the latest top number lower, the same, or higher than the first?',[['','Choose an answer'],['lower','Lower'],['same','The same'],['higher','Higher']])}<button>Check answer</button></form>`;}
+function addBP(e){e.preventDefault();const a={id:uid(),at:v('bpat'),sys:+v('sys'),dia:+v('dia'),source:'manual'};
+ if(a.sys<=a.dia){failed(0,'bp_invalid','The top number should be larger than the bottom number. Check your entry.');return;}
+ const values=a.sys===f().bp[0]&&a.dia===f().bp[1],timestamp=a.at===localDay()+'T'+f().time;trackComponents(0,{values,timestamp,saved:true});D().bp.push(a);log('bp_added',a);clearDraft();
+ if(!result(0,values&&timestamp,'bp_entry'))notify(toast||'Blood pressure saved.');}
+function medUI(){const today=localDay();
+ const list=`<h2>Today’s medicines</h2>${D().meds.length?D().meds.map(m=>`<article class="medcard"><h3>${esc(m.name)} · ${esc(m.dose)}</h3>${m.times.map(t=>{const key=m.id+'|'+today+'|'+t,l=D().doseLogs[key];return `<div class="dose"><p><strong>${fmt12(t)}</strong> <span class="status ${esc(l?.status||'scheduled')}">${esc(l?.status||'not recorded yet')}</span>${l?.reason?` — ${esc(l.reason)}`:''}</p><div class="actions"><button class="secondary" onclick="doseAction('${m.id}','${t}','taken')">Taken</button><button class="secondary" onclick="skipTarget='${key}';render()">Skipped</button></div>${skipTarget===key?`<form onsubmit="window.skipDose(event,'${m.id}','${t}')"><label for="skipwhy">Why was it skipped?</label><textarea id="skipwhy" maxlength="500" required></textarea><button>Save skipped dose</button></form>`:''}</div>`;}).join('')}</article>`).join(''):'<p>No medicines yet. Add one below.</p>'}`;
+ const form=`<form onsubmit="window.addMed(event)"><h2>Add a medicine</h2>${input('medname','Medicine name','text','','required maxlength="100"')}${input('dose','Dose (for example, 10 mg)','text','','required maxlength="80"')}<div class="grid">${input('time1','First daily time','time','','required')}${input('time2','Second daily time (leave empty if once a day)','time','')}</div><p class="hint">Each time adds a daily reminder to the list above. This practice app does not send phone notifications.</p><button>Add medicine</button></form>`;
+ return `${list}${form}<h2>This week</h2><p class="hint">Days across, medicine times down. Scheduled doses have no recorded result. They are not counted as skipped.</p>${pillbox()}`;}
+function addMed(e){e.preventDefault();const times=[...new Set([v('time1'),v('time2')].filter(Boolean))].sort();if(!times.length||times.some(t=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(t))){failed(3,'invalid_schedule','Choose at least one daily time.');return;}
+ const m={id:uid(),name:v('medname').trim(),dose:v('dose').trim(),times,created:localDay()},nameDose=m.name.toLowerCase()===f().medName.toLowerCase()&&m.dose.toLowerCase()===f().medDose,schedule=times.join(',')===f().medTimes.join(',');
+ trackComponents(3,{identity_dose:nameDose,schedule,saved:true});D().meds.push(m);log('medicine_added',m);clearDraft();
+ if(!result(3,nameDose&&schedule,'medication_setup'))notify(toast||'Medicine added. Its daily reminders are in the list above.');}
+function learnUI(){return `${education.map((a,i)=>`<details class="lesson" ${i===0?'open':''}><summary>${esc(a.title)}</summary>${a.text.map(t=>`<p>${esc(t)}</p>`).join('')}${a.source.map(k=>`<a href="${sources[k].url}" target="_blank" rel="noopener">${esc(sources[k].name)} · full resource</a>`).join('<br>')}</details>`).join('')}<form onsubmit="window.warningAnswer(event)">${opts('strokeAction','New stroke symptoms start and then go away. What should you do?',[['','Choose an answer'],['911','Call 911 immediately'],['wait','Wait until tomorrow'],['message','Send a routine message']])}<button>Check answer</button></form>`;}
+/* The message task is scored by the app: right recipient, topic and attachment, and at least five words.
+   Whether the words explain the missed dose and ask for a refill is checked roughly here and kept for a human rater. */
+function sendMessage(e){e.preventDefault();const m={recipient:v('recipient'),topic:v('topic'),body:v('message'),attachment:v('attachment'),at:new Date().toISOString()},words=m.body.trim().split(/\s+/).filter(Boolean).length;
+ const parts={recipient_topic:m.recipient==='Stroke team'&&m.topic==='Medicine question',attachment:!!m.attachment,explanation:/(miss|skip|forgot|did ?n.?t take|not take)/i.test(m.body)&&/(refill|ran out|run out|pharmacy|prescription|late|delay)/i.test(m.body),request:/(\?|how|can you|could you|please|help|need|arrange)/i.test(m.body)&&/(refill|prescription|medicine|medication|pharmacy)/i.test(m.body),sent:true};
+ trackComponents(9,parts);D().messages.push(m);log('practice_message',{recipient:m.recipient,topic:m.topic,attachment:!!m.attachment,words});clearDraft();
+ if(state.index===9&&cur().status==='in_progress')cur().message_check={...parts,words,text:m.body.slice(0,1500),needs_human_rating:true};
+ if(!result(9,parts.recipient_topic&&parts.attachment&&words>=5,'message'))notify(toast||'Practice message saved. No message was sent.');}
+
+/* ---------- start ---------- */
+if(inClaude())downloadsCapability();
+if(state)resume();else{view='welcome';render();}
+
+</script>
+</body>
+</html>
